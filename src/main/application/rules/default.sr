@@ -1,0 +1,4 @@
+# Default semantic rules for product search
+@stemming(true)
+@include(orientations)
+@include(age-range)

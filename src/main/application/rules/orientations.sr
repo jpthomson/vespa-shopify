@@ -1,0 +1,9 @@
+# Orientation semantic rules
+# Maps query terms to orientation attribute filters
+
+[landscape] :- landscape;
+[landscape] +> orientation:landscape;
+[portrait] :- portrait;
+[portrait] +> orientation:portrait;
+[square] :- square;
+[square] +> orientation:square;

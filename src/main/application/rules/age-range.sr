@@ -1,0 +1,34 @@
+# Age range semantic rules
+# Maps query terms to age_range attribute filters
+
+# Kids - each synonym triggers the same filter
+kids +> age_range:Kids;
+kid +> age_range:Kids;
+children +> age_range:Kids;
+child +> age_range:Kids;
+childrens +> age_range:Kids;
+
+# Toddler - for very young children
+toddler +> age_range:Toddler;
+toddlers +> age_range:Toddler;
+baby +> age_range:Toddler;
+babies +> age_range:Toddler;
+nursery +> age_range:Toddler;
+
+# Teenager - includes teen
+teenager +> age_range:Teenager;
+teenagers +> age_range:Teenager;
+teen +> age_range:Teenager;
+teens +> age_range:Teenager;
+
+# Student - for college/university age
+student +> age_range:Student;
+students +> age_range:Student;
+college +> age_range:Student;
+university +> age_range:Student;
+dorm +> age_range:Student;
+
+# Adult - mature themes
+adult +> age_range:Adult;
+adults +> age_range:Adult;
+mature +> age_range:Adult;

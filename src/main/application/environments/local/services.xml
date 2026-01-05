@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<services version="1.0">
+
+  <container id="default" version="1.0">
+    <search />
+    <document-api />
+
+    <!-- E5-small embedder for semantic search -->
+    <component id="e5" type="hugging-face-embedder">
+      <transformer-model url="https://huggingface.co/intfloat/e5-small-v2/resolve/main/model.onnx" />
+      <tokenizer-model url="https://huggingface.co/intfloat/e5-small-v2/resolve/main/tokenizer.json" />
+      <prepend>
+        <query>query: </query>
+        <document>passage: </document>
+      </prepend>
+    </component>
+
+    <nodes>
+      <node hostalias="node1" />
+    </nodes>
+  </container>
+
+  <content id="products" version="1.0">
+    <redundancy>1</redundancy>
+    <documents>
+      <document type="product" mode="index" />
+    </documents>
+    <nodes>
+      <node hostalias="node1" distribution-key="0" />
+    </nodes>
+  </content>
+
+</services>

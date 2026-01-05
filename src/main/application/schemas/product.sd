@@ -1,0 +1,500 @@
+schema product {
+
+  # Variant struct for product variants (art-print, canvas-print, etc.)
+  struct variant {
+    field sku type string {}
+    field product_type type string {}
+    field title type string {}
+    field price type float {}
+    field original_price type float {}
+    field availability type string {}
+    field configurator type string {}
+  }
+
+  document product {
+
+    # Core fields
+    field title type string {
+      indexing: summary | index
+    }
+
+    field description type string {
+      indexing: summary | index
+    }
+
+    field uri type string {
+      indexing: summary | attribute
+    }
+
+    field availability type string {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field brand type string {
+      indexing: summary | attribute | index
+      attribute: fast-search
+    }
+
+    # Pricing (GBP default, variants have multi-currency)
+    field price type float {
+      indexing: summary | attribute
+    }
+
+    field original_price type float {
+      indexing: summary | attribute
+    }
+
+    # Hierarchical categories
+    # Full paths like "Animals > Cats > Persian Cats"
+    field categories type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    # All ancestor paths for filtering
+    # ["Animals", "Animals > Cats", "Animals > Cats > Persian Cats"]
+    field category_paths type array<string> {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    # Filterable attributes
+    field orientation type string {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field interior_styles type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field emotions type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field themes type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field color_families type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field colors type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field quantized_hex_codes type array<string> {
+      indexing: summary | attribute
+    }
+
+    field gift_personas type array<string> {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    field gift_occasions type array<string> {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    field medium type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field suggested_size type array<string> {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    field suggested_frame_color type array<string> {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    field rooms type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field room_placement_paths type array<string> {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    field age_range type array<string> {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    field keywords type array<string> {
+      indexing: index
+    }
+
+    field color_names type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field named_entities type array<string> {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    field suggested_border type array<string> {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    field has_image type bool {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    # Ranking attributes
+    field artwork_id type long {
+      indexing: summary | attribute
+    }
+
+    field trending_score type float {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field like_count type int {
+      indexing: summary | attribute
+    }
+
+    field artistic_merit_score type float {
+      indexing: attribute
+    }
+
+    field ai_generated_likelihood type float {
+      indexing: attribute
+    }
+
+    field meta_ads_score type int {
+      indexing: attribute
+    }
+
+    # Bestselling metrics (from Shopify order aggregation)
+    field bestselling_score type float {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    field bestselling_quantity type int {
+      indexing: summary | attribute
+    }
+
+    # Source tracking
+    field source type string {
+      indexing: attribute
+      attribute: fast-search
+    }
+
+    # Images
+    field image_url type string {
+      indexing: summary | attribute
+    }
+
+    field image_width type int {
+      indexing: summary | attribute
+    }
+
+    field image_height type int {
+      indexing: summary | attribute
+    }
+
+    # Available product types (art-print, canvas-print)
+    field art_products type array<string> {
+      indexing: summary | attribute
+      attribute: fast-search
+    }
+
+    # Variants array with full pricing details
+    field variants type array<variant> {
+      indexing: summary
+      struct-field sku { indexing: attribute }
+      struct-field product_type { indexing: attribute }
+      struct-field availability { indexing: attribute }
+    }
+
+  }
+
+  # Text embedding for semantic search (derived field, outside document block)
+  # Combines title and description, embedded via E5-small model at indexing time
+  field text_embedding type tensor<float>(x[384]) {
+    indexing: (input title . " " . input description) | embed e5 | attribute | index
+    attribute {
+      distance-metric: angular
+    }
+    index {
+      hnsw {
+        max-links-per-node: 16
+        neighbors-to-explore-at-insert: 200
+      }
+    }
+  }
+
+  # Summary that includes all variants
+  document-summary with-variants {
+    summary documentid { }
+    summary title { }
+    summary description { }
+    summary uri { }
+    summary availability { }
+    summary brand { }
+    summary price { }
+    summary original_price { }
+    summary categories { }
+    summary orientation { }
+    summary themes { }
+    summary medium { }
+    summary color_families { }
+    summary image_url { }
+    summary has_image { }
+    summary art_products { }
+    summary artwork_id { }
+    summary trending_score { }
+    summary bestselling_score { }
+    summary bestselling_quantity { }
+    summary variants { }
+    from-disk
+  }
+
+  # Summary for returning only matched variant elements
+  document-summary matched-variant {
+    summary documentid { }
+    summary title { }
+    summary uri { }
+    summary brand { }
+    summary price { }
+    summary image_url { }
+    summary matched_variants {
+      source: variants
+      matched-elements-only
+    }
+    from-disk
+  }
+
+  fieldset default {
+    fields: title, description, brand, keywords
+  }
+
+  # Default: sort by trending score
+  rank-profile default {
+    first-phase {
+      expression: attribute(trending_score)
+    }
+  }
+
+  # Sort by price ascending
+  rank-profile price_low {
+    first-phase {
+      expression: -attribute(price)
+    }
+  }
+
+  # Sort by price descending
+  rank-profile price_high {
+    first-phase {
+      expression: attribute(price)
+    }
+  }
+
+  # Sort by newest (highest artwork_id = newest)
+  rank-profile newest {
+    first-phase {
+      expression: attribute(artwork_id)
+    }
+  }
+
+  # Sort by most liked
+  rank-profile most_liked {
+    first-phase {
+      expression: attribute(like_count)
+    }
+  }
+
+  # Sort by bestselling
+  rank-profile bestselling {
+    first-phase {
+      expression: attribute(bestselling_score)
+    }
+  }
+
+  # Text search with trending score boost
+  rank-profile search {
+    first-phase {
+      expression: nativeRank(title, description, brand) + 0.1 * attribute(trending_score)
+    }
+  }
+
+  # Semantic search using text embeddings
+  rank-profile semantic inherits default {
+    inputs {
+      query(q) tensor<float>(x[384])
+    }
+    first-phase {
+      expression: closeness(field, text_embedding)
+    }
+  }
+
+  # Hybrid search: combines semantic similarity with text matching
+  rank-profile hybrid inherits default {
+    inputs {
+      query(q) tensor<float>(x[384])
+    }
+    first-phase {
+      expression: 0.7 * closeness(field, text_embedding) + 0.3 * nativeRank(title, description, brand)
+    }
+  }
+
+  # ==========================================================================
+  # BROWSE/COLLECTION RANKING
+  # Implements Vertex AI controls for SEARCH_SOLUTION_USE_CASE_BROWSE
+  # Uses multiplicative boosts matching Vertex AI semantics:
+  #   boost +0.3 means score * 1.3, boost -0.5 means score * 0.5
+  # ==========================================================================
+  rank-profile browse {
+    # Multiplier functions (1.0 = no change, >1 = boost, <1 = penalty)
+
+    # Boost bestsellers: *1.3 for bestselling_score >= 50 (normalized 0-100)
+    function bestseller_mult() {
+      expression: if(attribute(bestselling_score) >= 50, 1.3, 1.0)
+    }
+
+    # Boost popular products: *1.5 for like_count > 1000
+    function popularity_mult() {
+      expression: if(attribute(like_count) > 1000, 1.5, 1.0)
+    }
+
+    # Boost trending: *1.2 for trending_score >= 0.6
+    function trending_mult() {
+      expression: if(attribute(trending_score) >= 0.6, 1.2, 1.0)
+    }
+
+    # Downrank AI art: *0.5 for ai_generated_likelihood >= 0.4
+    function ai_art_mult() {
+      expression: if(attribute(ai_generated_likelihood) >= 0.4, 0.5, 1.0)
+    }
+
+    # Bury specific brands: *0.0 (effectively removes from results)
+    # Brands: Kaigozen
+    function brand_mult() {
+      expression: if(attribute(brand) == "Kaigozen", 0.0, 1.0)
+    }
+
+    # Base score: use like_count normalized + small trending component
+    # (since trending_score is mostly 0, we need a meaningful base)
+    function base_score() {
+      expression: max(0.01, attribute(trending_score) + log10(max(1, attribute(like_count))) / 6)
+    }
+
+    first-phase {
+      expression: base_score * bestseller_mult * popularity_mult * trending_mult * ai_art_mult * brand_mult
+    }
+  }
+
+  # ==========================================================================
+  # SEARCH RANKING WITH BOOSTS
+  # Implements Vertex AI controls for SEARCH_SOLUTION_USE_CASE_SEARCH
+  # Uses multiplicative boosts matching Vertex AI semantics
+  # ==========================================================================
+  rank-profile search_boosted {
+    # Multiplier functions (1.0 = no change, >1 = boost, <1 = penalty)
+
+    # Boost Pictufy source: *1.2
+    function pictufy_mult() {
+      expression: if(attribute(source) == "picturfy", 1.2, 1.0)
+    }
+
+    # Boost trending: *1.2 for trending_score >= 0.1
+    function trending_mult() {
+      expression: if(attribute(trending_score) >= 0.1, 1.2, 1.0)
+    }
+
+    # Boost artistic merit: *1.2 for artistic_merit_score >= 0.7
+    function artistic_merit_mult() {
+      expression: if(attribute(artistic_merit_score) >= 0.7, 1.2, 1.0)
+    }
+
+    # Boost high like count: *1.3 for like_count in [500, 250000]
+    function high_likes_mult() {
+      expression: if(attribute(like_count) >= 500 && attribute(like_count) <= 250000, 1.3, 1.0)
+    }
+
+    # Boost meta ads score: *1.2 for meta_ads_score >= 80 (stored as int 0-100)
+    function meta_ads_mult() {
+      expression: if(attribute(meta_ads_score) >= 80, 1.2, 1.0)
+    }
+
+    # Boost most popular: *1.75 for like_count > 1000
+    function most_popular_mult() {
+      expression: if(attribute(like_count) > 1000, 1.75, 1.0)
+    }
+
+    # Boost popular: *1.33 for like_count > 100
+    function popular_mult() {
+      expression: if(attribute(like_count) > 100, 1.33, 1.0)
+    }
+
+    # Downrank AI art: *0.5 for ai_generated_likelihood >= 0.4
+    function ai_art_mult() {
+      expression: if(attribute(ai_generated_likelihood) >= 0.4, 0.5, 1.0)
+    }
+
+    # Bury specific brands: *0.0 (effectively removes from results)
+    # Brands: Kaigozen, Vintage Spirit
+    function brand_mult() {
+      expression: if(attribute(brand) == "Kaigozen", 0.0, if(attribute(brand) == "Vintage Spirit", 0.0, 1.0))
+    }
+
+    # Combined quality multiplier (all boosts applied)
+    function quality_mult() {
+      expression: pictufy_mult * trending_mult * artistic_merit_mult * high_likes_mult * meta_ads_mult * most_popular_mult * popular_mult * ai_art_mult * brand_mult
+    }
+
+    first-phase {
+      expression: nativeRank(title, description, brand) * quality_mult
+    }
+  }
+
+  # ==========================================================================
+  # HYBRID SEARCH WITH BOOSTS (semantic + text + boosts)
+  # Relevance-first: boosts only apply as tie-breaker, not multiplier
+  # ==========================================================================
+  rank-profile hybrid_boosted inherits search_boosted {
+    inputs {
+      query(q) tensor<float>(x[384])
+    }
+
+    # Relevance score: semantic + text (0-1 range)
+    function relevance() {
+      expression: 0.5 * closeness(field, text_embedding) + 0.5 * nativeRank(title, description, brand)
+    }
+
+    # Quality bonus: capped additive boost (0 to 0.15 range)
+    # Converts multiplicative boosts to small additive bonus
+    function quality_bonus() {
+      expression: min(0.15, (quality_mult - 1.0) * 0.1)
+    }
+
+    first-phase {
+      expression {
+        # Relevance dominates, quality is tie-breaker
+        # Brand bury still works (quality_mult = 0 means negative bonus)
+        if(brand_mult == 0.0, -1.0, relevance + quality_bonus)
+      }
+    }
+  }
+
+}
